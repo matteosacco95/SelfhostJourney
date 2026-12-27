@@ -51,12 +51,17 @@ I added monitoring to my servers so I can keep an eye on all of them and stay in
 I built backup and disaster recovery around an S3 bucket in [Scaleway Object Storage](https://www.scaleway.com/en/object-storage/), so that copies of data live outside the servers themselves.
 
 ```
-servers  -->  cron job (every 2 hours)  -->  Scaleway S3 bucket  -->  restore
+Linux servers  -->  cron (every 2 hours)            -->  Scaleway S3 bucket
+sql            -->  Task Scheduler (every 2 hours)  -->  Scaleway S3 bucket
 ```
 
-- **Schedule:** a cron job runs the backup every 2 hours.
-- **Restore:** the restore has been tested.
-- **Not covered yet:** the Windows servers (`dc01`, `sql`, `businesscentral` and `endpointcentral`) are not backed up at the moment.
+| Servers | How they are backed up | Restore tested |
+|---|---|---|
+| Linux | Cron job every 2 hours | Yes |
+| `sql` | PowerShell script: full backup of every database with checksums, uploaded with `rclone` every 2 hours | Not yet |
+| `dc01`, `businesscentral`, `endpointcentral` | Not backed up yet | No |
+
+The upload to the bucket copies files and never syncs, so removing a local backup on `sql` does not remove it from the bucket.
 
 ### What a full recovery needs on the Linux servers
 
@@ -69,13 +74,15 @@ servers  -->  cron job (every 2 hours)  -->  Scaleway S3 bucket  -->  restore
 | `ansible` | Playbooks, inventory and vault files (vault password stored separately) |
 | `pulse` | Configuration and history |
 
-### Next step: Windows backups
+### Next steps
+
+- Test a restore of the `sql` backups from the bucket.
+- Add backups for the remaining Windows servers:
 
 | Server | What needs to be backed up |
 |---|---|
 | `dc01` | System state, including Active Directory |
-| `sql` | Native database backups, including system databases |
-| `businesscentral` | Server configuration, customisations, licence and its database |
+| `businesscentral` | Server configuration, customisations and licence (check which server holds its database) |
 | `endpointcentral` | Product backup, including its database |
 
 ## The trade-off
