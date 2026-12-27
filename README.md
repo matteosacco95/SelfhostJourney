@@ -48,38 +48,35 @@ I added monitoring to my servers so I can keep an eye on all of them and stay in
 
 ## Backup and disaster recovery
 
-I built backup and disaster recovery around an S3 bucket in [Scaleway Object Storage](https://www.scaleway.com/en/object-storage/). The goal is to keep copies of my data outside the servers themselves, so losing a server does not mean losing its data.
+I built backup and disaster recovery around an S3 bucket in [Scaleway Object Storage](https://www.scaleway.com/en/object-storage/), so that copies of data live outside the servers themselves.
 
 ```
-servers  -->  backups  -->  Scaleway S3 bucket  -->  restore to a new server
+servers  -->  cron job (every 2 hours)  -->  Scaleway S3 bucket  -->  restore
 ```
 
-### What a full recovery needs
+- **Schedule:** a cron job runs the backup every 2 hours.
+- **Restore:** the restore has been tested.
+- **Not covered yet:** the Windows servers (`dc01`, `sql`, `businesscentral` and `endpointcentral`) are not backed up at the moment.
+
+### What a full recovery needs on the Linux servers
 
 | Server | What has to be recoverable |
 |---|---|
-| `dc01` | System state, including Active Directory |
-| `sql` | Native database backups, including system databases |
-| `businesscentral` | Server configuration, customisations, licence and its database |
 | `nextcloud` | User files, database and configuration |
 | `immich` | Photo and video library and its database |
 | `navidrome` | Music files, database and configuration |
-| `endpointcentral` | Product backup, including its database |
 | `wazuh` | Configuration, rules, agent keys and any alert history worth keeping |
 | `ansible` | Playbooks, inventory and vault files (vault password stored separately) |
 | `pulse` | Configuration and history |
 
-### Recovery order
+### Next step: Windows backups
 
-1. `dc01`, because Windows sign-ins depend on it
-2. `sql`, then `businesscentral`
-3. `ansible`, `wazuh` and `pulse`, to rebuild, secure and watch the rest
-4. `nextcloud`, `immich` and `navidrome`
-5. `endpointcentral`
-
-### Testing a restore
-
-A backup counts only once it has been restored. A restore test means building a fresh server, pulling the data from the bucket, starting the service and checking that the data is there and usable.
+| Server | What needs to be backed up |
+|---|---|
+| `dc01` | System state, including Active Directory |
+| `sql` | Native database backups, including system databases |
+| `businesscentral` | Server configuration, customisations, licence and its database |
+| `endpointcentral` | Product backup, including its database |
 
 ## The trade-off
 
